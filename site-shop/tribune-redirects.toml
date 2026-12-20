@@ -1,0 +1,27 @@
+# The Substitution Tribune, native (replaces the three Substack redirects in the main site's netlify.toml).
+# Paste over the "/journal/feed", "/read" and "/tribune" blocks, then deploy the whole site folder.
+# The existing "/api/*" proxy already covers /api/tribune/*.
+
+[[redirects]]
+  from = "/journal/feed"
+  to = "https://substitution-shop.netlify.app/api/tribune/feed"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/read"
+  to = "/tribune"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tribune"
+  to = "https://substitution-shop.netlify.app/tribune"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tribune/*"
+  to = "https://substitution-shop.netlify.app/tribune/:splat"
+  status = 200
+  force = true
