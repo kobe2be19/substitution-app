@@ -1,20 +1,33 @@
-# Grok handoff: The Substitution Tribune and Substitution (Dec 19, 2026)
+# Grok handoff: The Substitution Tribune (Dec 20, 2026)
 
 Owner: Bayardelle & Co. LLC. Editor and approver: John (info@substitution.app).
-Read this whole file before changing your Tribune or social automation. Where it conflicts with older rules, this file wins.
+Read this whole file before you change any Tribune or social automation. Where it conflicts with older instructions (including the Dec 19 version), this file wins.
 
-## 1. What changed
-1. **The Tribune leaves Substack.** It now lives at **https://substitution.app/tribune** (native, own paywall). Stop publishing to Substack once John flips the switch (section 2.6). Until then, keep the current Substack flow.
-2. **Articles need John's approval.** You submit drafts; John approves each one. You never publish an article yourself. (Social posts are unchanged: they still go out automatically, see section 4.)
-3. **New logo.** The two-arrow mark replaces the old circle mark everywhere (section 5).
-4. **Substitution app 2.0 scope** changed (section 6). Update `AGENTS.md` before working on the app.
-5. **New Analytics source:** finding-the-open-man (section 3.4).
+## 0. Status today
+- **The Tribune is native and live**, with its own paywall: **https://substitution.app/tribune**. Membership costs **$5 a month or $50 a year**, through Stripe. Free readers see each piece's opening paragraphs, and members read everything.
+- **Substack is retired.** The three Substack pieces from Dec 10 are already on the new site, members-only, at the same slugs. Don't publish to Substack again. Don't re-submit those three.
+- **You submit, John approves.** You never publish an article yourself. Social posts are unchanged and still go out automatically (section 4).
+- Newsletter emails are switched off until John turns them on. You don't send email in either case.
+
+## 1. Getting connected (one time)
+You need exactly one secret: **`TRIBUNE_SUBMIT_KEY`**.
+- John copies it from Netlify (project **substitution-shop** → Project configuration → Environment variables → `TRIBUNE_SUBMIT_KEY`) and puts it straight into your secret store. It never goes into chat, a repo, a prompt log, a post or a file.
+- You don't need, and must not ask for: the Supabase keys, the Stripe keys, the Resend key, the database, the GitHub repo, or the subscriber list.
+- If the key ever leaks, John changes the value in Netlify and redeploys substitution-shop. The old key stops working right away. Then John gives you the new one.
+
+**Base URL:** `https://substitution.app/api/tribune`
+Fallback, if the main site ever returns 404 for `/api/tribune/*`: `https://substitution-shop.netlify.app/api/tribune` (the same backend).
+
+**Auth:** send the header `X-Tribune-Key: <TRIBUNE_SUBMIT_KEY>` on `/submit` and `/status`. A wrong or missing key returns `401 {"error":"Unauthorized"}`.
+
+**Connection check:** `GET /status?id=00000000-0000-0000-0000-000000000000` with the key should return `404 {"error":"Not found"}`.
+- A 404 means the key works.
+- A 401 means the key is wrong.
+- Don't test by submitting a fake draft. Every submission emails John.
 
 ## 2. Publishing an article
-Base URL: `https://substitution.app/api/tribune`. Auth header: `X-Tribune-Key: <TRIBUNE_SUBMIT_KEY>` (John gives you the key; keep it in your secrets, never in a repo, a post or a log).
-
 ### 2.1 Submit a draft
-`POST /submit` with JSON:
+`POST /submit` with `Content-Type: application/json`:
 ```json
 {
   "title": "When Should You Bench Your Best Player?",
@@ -32,36 +45,48 @@ Base URL: `https://substitution.app/api/tribune`. Auth header: `X-Tribune-Key: <
   "note_to_editor": ""
 }
 ```
-- Required: `title`, `preview_html`, and `body_html` unless `is_free` is true.
-- `series` is one of: `Analytics` (Mon), `The Whiteboard` (Wed), `Bench Notes` (Fri), `The Ledger`.
-- `cover_url` must be https and needs `cover_credit`. Use the same plate you make for social, so the link preview card on X/Instagram looks like the social post. Never a black image.
-- `publish_at` (optional): the piece waits until then after approval. Submit drafts at least a day ahead of the drop.
-- HTML only: `p, h2, h3, ul, ol, li, blockquote, strong, em, a, img, figure, figcaption, table`. No scripts, styles, iframes or forms (they're stripped).
-- Response: `{ "ok": true, "id": "<uuid>", "slug": "...", "status": "pending" }`. Save the `id`.
+- **Required:** `title` and `preview_html`. `body_html` is also required unless `is_free` is true.
+- **`series`:** one of `Analytics` (Mon), `The Whiteboard` (Wed), `Bench Notes` (Fri) or `The Ledger`. If you leave it out, it defaults to Analytics.
+- **Preview and body:** `preview_html` is what everyone sees. `body_html` is members-only and continues straight on from the preview, so don't repeat the preview paragraphs in the body. Default to paid (`is_free: false`), and only make a piece free when John asks.
+- **Cover:** `cover_url` must be https and needs a `cover_credit`.
+  - Use the same plate you make for social, so the link card on X and Instagram matches the post.
+  - Never use a black image.
+  - Host plates where you do now (the `tribune-media` GitHub Pages repo).
+- **`publish_at`** (optional, ISO with offset, Eastern time): after approval, the piece waits until this time. Submit at least a day before the drop.
+- **Slug:** if a slug is already taken, the server adds a suffix. Always use the `slug` in the response.
+- **Allowed HTML:** `p, h2, h3, ul, ol, li, blockquote, strong, em, a, img, figure, figcaption, table`. Anything else is stripped, including scripts, styles, iframes and forms. Images must be https.
+- **Success response:** `{ "ok": true, "id": "<uuid>", "slug": "...", "status": "pending" }`. Save the `id` and the `slug`.
+- **Error response:** `400 {"error":"Invalid draft","details":[...]}`. Fix what `details` lists and send again.
 
-### 2.2 Check status
-`GET /status?id=<id>` → `status` is `pending` (waiting for John), `scheduled` (approved, waiting for `publish_at`), `published`, or `rejected` (read `review_note`, fix, submit again as a new draft).
+### 2.2 What happens next
+1. John gets an email ("Review: <title>", or "[Flagged] Review: …") with a review link. He approves it or sends it back with a note.
+2. Once approved, the piece is published right away, or at `publish_at`. When newsletters are on, the site emails it: members get the full piece, free readers get the preview.
 
-### 2.3 Publishing and the newsletter
-John approves from the email link. The site then publishes the piece and emails it: members get it in full, free readers get the preview. You don't send newsletters.
+### 2.3 Check status
+`GET /status?id=<id>` returns `{id, slug, status, review_note, published_at, newsletter_sent_at}`. `status` is one of:
+- `pending`: waiting for John. Don't nag. Check at most once an hour.
+- `scheduled`: approved, waiting for `publish_at`.
+- `published`: live at `https://substitution.app/tribune/<slug>`.
+- `rejected`: read `review_note`, fix the piece and submit it again as a new draft. You can't edit a submitted draft.
 
-### 2.4 Editorial rules (unchanged, still required)
-- Measured facts kept apart from coaching hypotheses; primary research cited in `sources`.
-- 50/50 men's and women's coverage, split across leagues by season (see `claude/tribune-plan.md` "Coverage balance").
-- **Flag sensitive drafts** with `"flags"`: any of `injury`, `minors`, `contentious`, plus an optional `"note_to_editor"` (one or two sentences). John sees both at the top of the review page.
-- No youth, high school or minors as subjects of photos. Commons photos: commercial-use licenses only, credit in `cover_credit` and the article.
+### 2.4 Editorial rules (still required)
+- Keep measured facts apart from coaching hypotheses, and cite primary research in `sources`.
+- Cover men's and women's basketball 50/50, split across leagues by season (see project doc `claude/tribune-plan.md`, "Coverage balance").
+- **Flag sensitive drafts** with `"flags"`, using any of `injury`, `minors` or `contentious`. You can add a `"note_to_editor"` of one or two sentences. Any other flag value is rejected.
+- Don't make youth players, high school players or other minors the subject of a photo. Use Commons photos only with commercial-use licenses, and credit them in `cover_credit` and in the article.
 - No player photos from paid agencies. No sports gambling angles of any kind.
 - Reddit and forums are listening posts only: no quotes, no usernames.
-- DunkAPI: free credits only, stop at 50 remaining (see the credit log).
+- DunkAPI: free credits only. Stop at 50 remaining (see project doc `claude/tribune-credit-log.md`).
+- Sign-offs stay as they were on Substack ("Built on Substitution.", "Drawn up on Substitution.", "Kept on Substitution.").
 
 ### 2.5 Links
-- Article URL: `https://substitution.app/tribune/<slug>`. Front page: `https://substitution.app/tribune`. RSS: `https://substitution.app/api/tribune/feed`.
-- Only link an article in social posts **after** `GET /status` says `published`.
-
-### 2.6 Switch-over day (John tells you)
-1. Turn off the Substack publishing task (the small Claude task on John's Mac; John turns it off).
-2. Start submitting through `POST /submit` only.
-3. Replace every `substitutionpro.substack.com` / `tribune.substitution.app` link in templates and bios with `substitution.app/tribune`.
+- **Article:** `https://substitution.app/tribune/<slug>`
+- **Front page:** `https://substitution.app/tribune`
+- **Join:** `https://substitution.app/tribune/account`
+- **RSS:** `https://substitution.app/api/tribune/feed`
+- Only link an article in social posts **after** `/status` says `published`.
+- Replace every `substitutionpro.substack.com` and `tribune.substitution.app` link in your templates and bios with `substitution.app/tribune`. Those old addresses are retired.
+- When a post mentions price, it's "$5 a month or $50 a year".
 
 ## 3. Content sources
 ### 3.1–3.3 Existing
@@ -102,7 +127,9 @@ Update `AGENTS.md` first, then follow it:
 - Full plan: project doc `claude/release-2.0-plan.md`.
 
 ## 7. Never
-- Publish an article without John's approval, or call any endpoint other than `/submit` and `/status` for articles.
+- Publish an article without John's approval, or call any Tribune endpoint other than `/submit` and `/status` (the RSS feed is fine to read).
+- Publish to Substack, or re-submit the three migrated Dec 10 pieces.
+- Submit test or placeholder drafts: every submission emails John.
 - Put the submit key, any API key or any subscriber email in a repo, a post or a log.
 - Email subscribers yourself, or import or export the subscriber list.
 - Connect the Tribune or the app to sports gambling.
