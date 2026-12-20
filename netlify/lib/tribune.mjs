@@ -181,7 +181,7 @@ export function page({ title, description = "", body, ogImage, url, script = "",
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${t}</title><meta name="description" content="${d}">
 ${noindex ? '<meta name="robots" content="noindex">' : ""}
-<link rel="icon" href="/assets/favicon-32.png"><link rel="canonical" href="${esc(url || SITE_URL() + "/tribune")}">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=2"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2"><link rel="canonical" href="${esc(url || SITE_URL() + "/tribune")}">
 <meta property="og:site_name" content="The Substitution Tribune"><meta property="og:title" content="${t}">
 <meta property="og:description" content="${d}"><meta property="og:url" content="${esc(url || "")}">
 <meta property="og:type" content="article"><meta property="og:image" content="${esc(ogImage || SITE_URL() + "/assets/share.jpg")}">
