@@ -27,7 +27,7 @@ Optional:
 ## Stripe webhook
 Endpoint: `https://<this-site>.netlify.app/api/stripe-webhook`
 Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`.
-Sessions without `metadata.source = substitution-shop` (e.g. the Tribune) are ignored.
+Sessions without `metadata.source = substitution-shop` are ignored.
 
 ## Main-site files
 `site-shop/` holds the pages that go into the main site's deploy folder: `shop/index.html`,
