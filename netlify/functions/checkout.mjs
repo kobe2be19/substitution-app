@@ -1,6 +1,6 @@
 // POST /api/checkout — builds a Stripe Checkout Session from the cart.
 // Prices are always re-read from Printify here; the browser never sets a price.
-import { env, json, printify, shopId, normalizeProduct, stripe, taxCodeFor, packItems, SITE_URL } from "../lib/shared.mjs";
+import { env, json, printify, shopId, normalizeProduct, stripe, taxCodeFor, packItems, SITE_URL, FINAL_SALE } from "../lib/shared.mjs";
 
 const MAX_LINES = 20;
 const MAX_QTY = 10;
@@ -94,6 +94,11 @@ export default async (req) => {
         phone_number_collection: { enabled: true },
         billing_address_collection: "auto",
         submit_type: "pay",
+        custom_text: {
+          submit: {
+            message: `${FINAL_SALE} [Refund policy](https://kobe2be19.github.io/substitution-app/refunds.html#shop)`,
+          },
+        },
         metadata: { source: "substitution-shop", ...packItems(items) },
         payment_intent_data: {
           description: "Substitution Shop order",

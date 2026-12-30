@@ -134,6 +134,9 @@ export function productRank(p) {
   return r;
 }
 
+// Refund notice shown with every item, before checkout (New York GBL 218-a).
+export const FINAL_SALE = "All sales are final. We replace or refund items that arrive damaged, defective, or wrong.";
+
 // Turn a raw Printify product into what the shop page needs.
 export function normalizeProduct(p) {
   const variants = (p.variants || [])
@@ -165,7 +168,7 @@ export function normalizeProduct(p) {
   return {
     id: p.id,
     title: p.title,
-    description: plainText(p.description),
+    description: [plainText(p.description), FINAL_SALE].filter(Boolean).join("\n\n"),
     tags: p.tags || [],
     options,
     variants,
